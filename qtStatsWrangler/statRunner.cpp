@@ -107,10 +107,6 @@ void statRunner::calcUndefA()
 	calcYSigma();
 	calcUndefA_p();
 	makeAveragedDataSet();
-
-	int nr = 10;
-	if (dataSet.size() < 10) nr = 5;
-	if (dataSet.size() <= 5) nr = 3;
 	defineRangeHits(nr);
 }
 

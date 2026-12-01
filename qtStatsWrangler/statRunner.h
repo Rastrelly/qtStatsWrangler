@@ -18,6 +18,7 @@ private:
 	double yAvg = 0;
 	double ySigma = 0;
 	double undefA = 0;
+	int nr = 5;
 
 	void calcYAvg();
 	void calcYSigma();
@@ -31,4 +32,5 @@ public:
 	double getYSigma() { return ySigma; }
 	void getRangeHits(std::vector<int>& hits);
 	void getAveragedDataSet(std::vector<pt2d>& ads);
+	void setNRanges(int val) { nr = val; }
 };

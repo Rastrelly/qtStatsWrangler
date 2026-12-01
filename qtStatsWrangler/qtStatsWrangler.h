@@ -8,11 +8,17 @@
 #include <QBarSeries>
 #include <QBarSet>
 #include <QValueAxis>
+#include <QFileDialog>
+#include <QTextStream>
+#include <QBuffer>
 #include <vector>
 #include <cmath>
 #include <string>
 #include <algorithm>
 #include "statRunner.h"
+#define _USE_MATH_DEFINES
+#include <math.h>
+
 
 class qtStatsWrangler : public QMainWindow
 {
@@ -28,6 +34,8 @@ private:
     Ui::qtStatsWranglerClass ui;
     std::vector<pt2d> dPoints = {};
     std::vector<pt2d> dPointsAveraged = {};
+    std::vector<pt2d> gaussPoints = {};
+    double gaussPointsMax = 0;
     QStringListModel dPointsModel;
 
     QScatterSeries* seriesMain;
@@ -40,10 +48,13 @@ private:
     QChart* chartBars;
     QValueAxis* axisBarsX, * axisBarsY;
 
+    QLineSeries* seriesGauss;
+
     int getPtListSelection();
     pt2d getPointText();
     void refreshChart();
     void slapToLog(QString txt);
+    void makeGaussPoints();
 
 private slots: 
     void butAddClick();
@@ -52,5 +63,7 @@ private slots:
     void butStatsClick();
     void ptListClick();
     void butClearLogClick();
+    void openDataFile();
+    void closeApp();
 };
 

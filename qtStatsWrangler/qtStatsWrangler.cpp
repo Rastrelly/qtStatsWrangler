@@ -17,6 +17,8 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
         SLOT(ptListClick()));
     connect(ui.btnStats, SIGNAL(clicked()), SLOT(butStatsClick()));
     connect(ui.btnClearLog, SIGNAL(clicked()), SLOT(butClearLogClick()));   
+    connect(ui.actionOpen, SIGNAL(triggered()), SLOT(openDataFile()));
+    connect(ui.actionQuit, SIGNAL(triggered()), SLOT(closeApp()));
 
     chart =         new QChart();
     seriesMain =    new QScatterSeries;
@@ -26,6 +28,7 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
 
     chartBars =     new QChart();
     seriesBars =    new QLineSeries();
+    seriesGauss =   new QLineSeries();
     axisBarsX =     new QValueAxis();
     axisBarsY =     new QValueAxis();
 
@@ -54,8 +57,10 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
 
 
     seriesBars->setName("diap spread");
+    seriesGauss->setName("gauss distr");
 
     chartBars->addSeries(seriesBars);
+    chartBars->addSeries(seriesGauss);
     chartBars->setTitle("Data Ranges");
     chartBars->legend()->setVisible(false);
 
@@ -64,6 +69,8 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
 
     seriesBars->attachAxis(axisBarsX);
     seriesBars->attachAxis(axisBarsY);
+    seriesGauss->attachAxis(axisBarsX);
+    seriesGauss->attachAxis(axisBarsY);
 
     ui.chartViewBlock->setChart(chartBars);
 
@@ -109,7 +116,9 @@ void qtStatsWrangler::butStatsClick()
     if (SR != nullptr) delete(SR);
     SR = nullptr;
     SR = new statRunner(dPoints);
+    SR->setNRanges(ui.spBoxNRanges->value());
     SR->calcUndefA();
+    makeGaussPoints();
     refreshChart();
     slapToLog("Uncertainty A = " + QString::number(SR->getUndefA()));
     slapToLog("Quad deviation = " + QString::number(SR->getYSigma()));
@@ -225,10 +234,116 @@ void qtStatsWrangler::refreshChart()
     {
         seriesMainAvg->append(QPointF(cv.x, cv.y));
     }
+
+    gaussPointsMax = gaussPoints.front().y;
+    for (int i = 1; i < gaussPoints.size(); ++i)
+    {
+        if (gaussPoints[i].y > gaussPointsMax) gaussPointsMax = gaussPoints[i].y;
+    }
+
+    double gaussYCoeff = maxBarsY / gaussPointsMax;
+
+    for (const pt2d& cv : gaussPoints)
+    {
+        seriesGauss->append(QPointF(cv.x, cv.y * gaussYCoeff));
+    }
+
 }
 
 
 void qtStatsWrangler::slapToLog(QString txt)
 {
     ui.txtLog->append(txt + "\n");
+}
+
+void qtStatsWrangler::openDataFile()
+{
+    QString fileName = QFileDialog::getOpenFileName(this,
+        tr("Open"), "", tr("Data Files (*.csv)"));
+    slapToLog("Trying to open: " + fileName);
+
+    QFile qf(fileName);
+    if (qf.open(QFile::ReadOnly)) 
+    {
+        dPoints.clear();
+        char buf[1024];
+        while (!qf.atEnd())
+        {
+            QString cl = qf.readLine();
+
+            if (cl.size() > 0)
+            {
+                QString cv = "";
+                int v = 0;
+                double vx = 0;
+                double vy = 0;
+                bool dump = false;
+                for (int i = 0; i < cl.size(); i++)
+                {
+                    if (cl[i] != ";" && cl[i] != " " && i != cl.size() - 1)
+                    {
+                        cv += cl[i];
+                        dump = false;
+                    }
+                    else if (i == cl.size() - 1)
+                    {
+                        cv += cl[i];
+                        dump = true;
+                    }
+                    else
+                    {
+                        dump = true;
+                    }
+                    if (dump)
+                    {
+                        if (v == 0)
+                        {
+                            v++;
+                            vx = cv.toDouble();
+                        }
+                        else if (v == 1)
+                        {
+                            v++;
+                            vy = cv.toDouble();
+                        }
+                        else
+                        {
+                            v++;
+                        }
+                        cv = "";
+                    }
+                }
+                dPoints.push_back({vx,vy});
+            }
+        }
+    }
+    else
+    {
+        slapToLog("File was not read!");
+    }
+    refreshPointsList();
+    refreshChart();
+}
+
+void qtStatsWrangler::closeApp()
+{
+    QApplication::quit();
+}
+
+
+void qtStatsWrangler::makeGaussPoints()
+{
+    gaussPoints.clear();
+    int nStp = 100;
+    int nr = ui.spBoxNRanges->value();
+    double center = ((double)(nr - 1) / 2.0);
+    double mu = center; //redundant for readability
+    double variance = 1; //standard normal distr
+    double step = (double)nr / (double)nStp;
+    for (int i = 0; i <= nStp; ++i)
+    {
+        double cx = step * i;
+        double cy = (1 / sqrt(2 * M_PI * variance)) * exp(-(pow(cx - mu, 2) / (2 * variance)));
+        gaussPoints.push_back({cx,cy});
+    }
 }
