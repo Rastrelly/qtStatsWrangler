@@ -93,6 +93,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="gauss.cpp" />
+    <ClCompile Include="mnkSolver.cpp" />
     <ClCompile Include="splineSolver.cpp" />
     <ClCompile Include="statRunner.cpp" />
     <ClCompile Include="TGaussSolver.cpp" />
@@ -105,6 +107,8 @@
     <ResourceCompile Include="qtStatsWrangler.rc" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="gauss.h" />
+    <ClInclude Include="mnkSolver.h" />
     <ClInclude Include="splineSolver.h" />
     <ClInclude Include="statRunner.h" />
     <ClInclude Include="TEigenSolver.h" />

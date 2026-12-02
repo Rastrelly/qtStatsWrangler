@@ -20,11 +20,14 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
     connect(ui.btnInterp,SIGNAL(clicked()), SLOT(butInterpClick()));
     connect(ui.actionOpen, SIGNAL(triggered()), SLOT(openDataFile()));
     connect(ui.actionQuit, SIGNAL(triggered()), SLOT(closeApp()));
+    connect(ui.btnMNK, SIGNAL(clicked()), SLOT(butMNKClick()));
+    connect(ui.cbMNK, SIGNAL(currentIndexChanged()), SLOT(cbMNKSwitch()));    
 
     chart =         new QChart();
     seriesMain =    new QScatterSeries;
     seriesMainAvg = new QLineSeries;
     seriesSpline =  new QLineSeries;
+    seriesMNK =     new QLineSeries;
     axisX =         new QValueAxis();
     axisY =         new QValueAxis();
 
@@ -37,10 +40,13 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
     seriesMain->setName("data points");
     seriesMainAvg->setName("avg data");
     seriesSpline->setName("cub spline");
+    seriesMNK->setName("regression line");
 
     chart->addSeries(seriesMain);
     chart->addSeries(seriesMainAvg);
     chart->addSeries(seriesSpline);
+    chart->addSeries(seriesMNK);
+
     chart->setTitle("Stats Charting");
     chart->legend()->setVisible(true);
     chart->legend()->setAlignment(Qt::AlignRight);
@@ -58,6 +64,8 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
     seriesMainAvg->attachAxis(axisY);
     seriesSpline->attachAxis(axisX);
     seriesSpline->attachAxis(axisY);
+    seriesMNK->attachAxis(axisX);
+    seriesMNK->attachAxis(axisY);
 
     ui.chartView->setChart(chart);
 
@@ -188,6 +196,7 @@ void qtStatsWrangler::refreshChart()
     seriesMain->clear();
     seriesMainAvg->clear();
     seriesSpline->clear();
+    seriesMNK->clear();
 
     if (dPoints.size() < 2) return;
 
@@ -263,6 +272,11 @@ void qtStatsWrangler::refreshChart()
         seriesSpline->append(QPointF(cv.x, cv.y));
     }
 
+    for (const pt2d& cv : dPointsMNK)
+    {
+        seriesMNK->append(QPointF(cv.x, cv.y));
+    }
+
     gaussPointsMax = gaussPoints.front().y;
     for (int i = 1; i < gaussPoints.size(); ++i)
     {
@@ -289,12 +303,12 @@ void qtStatsWrangler::openDataFile()
     QString fileName = QFileDialog::getOpenFileName(this,
         tr("Open"), "", tr("Data Files (*.csv)"));
     slapToLog("Trying to open: " + fileName);
+    //slapToLog("Decimal pt = <" + decimalPt + ">");
 
     QFile qf(fileName);
     if (qf.open(QFile::ReadOnly)) 
     {
         dPoints.clear();
-        char buf[1024];
         while (!qf.atEnd())
         {
             QString cl = qf.readLine();
@@ -306,16 +320,47 @@ void qtStatsWrangler::openDataFile()
                 double vx = 0;
                 double vy = 0;
                 bool dump = false;
+                bool canAddDC = true;
                 for (int i = 0; i < cl.size(); i++)
-                {
-                    if (cl[i] != ";" && cl[i] != " " && i != cl.size() - 1)
-                    {
-                        cv += cl[i];
+                {  
+                    QString cc = cl[i];                    
+                    
+                    if (cc != ";" && cc != " " && i != cl.size() - 1 && cc != "\n")
+                    {         
+                        bool ccIsNonNum = false;
+                        QChar ch = cc[0];
+                        //slapToLog(QString::number(i) + "]" + cc[0]);
+                        if (ch.isDigit() == false)
+                        {
+                            ccIsNonNum = true;
+                            //slapToLog("Non-num");
+                        }
+
+                        if (!ccIsNonNum)
+                        {
+                            cv += cc[0];
+                            //slapToLog(cv);
+                        }
+                        else
+                        {
+                            if (cc[0] != '-' && canAddDC)
+                            {
+                                cv += decimalPt;
+                                canAddDC = false;
+                                //slapToLog("*" + cv + "*");
+                            }
+                            if (cc[0] == '-')
+                            {
+                                cv += cc[0];
+                            }
+                        }
+
                         dump = false;
+                        
                     }
                     else if (i == cl.size() - 1)
                     {
-                        cv += cl[i];
+                        cv += cc;
                         dump = true;
                     }
                     else
@@ -324,6 +369,7 @@ void qtStatsWrangler::openDataFile()
                     }
                     if (dump)
                     {
+                        //slapToLog("Dumping cv: <" + cv + ">");
                         if (v == 0)
                         {
                             v++;
@@ -339,6 +385,7 @@ void qtStatsWrangler::openDataFile()
                             v++;
                         }
                         cv = "";
+                        canAddDC = true;
                     }
                 }
                 dPoints.push_back({vx,vy});
@@ -398,6 +445,28 @@ void qtStatsWrangler::pt2dVectoptVec(const std::vector<pt2d>& pt2dv, ptVec& ptv)
     }
 }
 
+void qtStatsWrangler::point2dtopt2dvec(const std::vector<point2d>& ptv, std::vector<pt2d>& pt2dv)
+{
+    int l = ptv.size();
+    pt2dv.resize(l);
+
+    for (int i = 0; i < l; i++)
+    {
+        pt2dv[i] = { ptv[i].x,ptv[i].y };
+    }
+}
+
+void qtStatsWrangler::pt2dVectopoint2dVec(const std::vector<pt2d>& pt2dv, std::vector<point2d>& ptv)
+{
+    int l = pt2dv.size();
+    ptv.resize(l);
+
+    for (int i = 0; i < l; i++)
+    {
+        ptv[i] = { pt2dv[i].x,pt2dv[i].y };
+    }
+}
+
 void qtStatsWrangler::butInterpClick()
 {
     double interpX = ui.txtInterp->text().toDouble();
@@ -406,4 +475,38 @@ void qtStatsWrangler::butInterpClick()
     pt2dVectoptVec(dPointsAveraged, splData);
     getSplineInterpol(splData,splCoeffs,interpX,interpY);
     slapToLog("Interpolated result: " + QString::number(interpX) + "; " + QString::number(interpY));
+}
+
+void qtStatsWrangler::butMNKClick()
+{
+    slapToLog("MNK mode selected: " + QString::number(ui.cbMNK->currentIndex()));
+    mnkMode = ui.cbMNK->currentIndex();
+    std::vector<point2d> mnkData = {};
+    pt2dVectopoint2dVec(dPointsAveraged, mnkData);
+    mnkSolver MNK(mnkMode, mnkData);
+    mnkData.clear();
+    MNK.getMNKSetLine(mnkData);
+    point2dtopt2dvec(mnkData, dPointsMNK);
+
+    refreshChart();
+
+    double a = MNK.getA();
+    double b = MNK.getB();
+    double c = MNK.getC();
+
+    if (mnkMode == 0)
+    {
+        slapToLog("y(x) = a*x + b: a = " + QString::number(a) + "; b = " + QString::number(b));
+    }
+    if (mnkMode == 1)
+    {
+        slapToLog("y(x) = a*x + b: a = " + QString::number(a) + 
+                "; b = " + QString::number(b) + 
+                "; c = " + QString::number(c));
+    }
+}
+
+void qtStatsWrangler::cbMNKSwitch()
+{
+    //unused
 }

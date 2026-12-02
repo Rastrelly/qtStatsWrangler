@@ -11,6 +11,7 @@
 #include <QFileDialog>
 #include <QTextStream>
 #include <QBuffer>
+#include <QLocale>
 #include <vector>
 #include <cmath>
 #include <string>
@@ -19,6 +20,7 @@
 #define _USE_MATH_DEFINES
 #include <math.h>
 #include "splineSolver.h"
+#include "mnkSolver.h"
 
 
 class qtStatsWrangler : public QMainWindow
@@ -36,8 +38,13 @@ private:
     std::vector<pt2d> dPoints = {};
     std::vector<pt2d> dPointsAveraged = {};
     std::vector<pt2d> dPointsSpline = {};
+    std::vector<pt2d> dPointsMNK = {};
     std::vector<pt2d> gaussPoints = {};
     double gaussPointsMax = 0;
+    int mnkMode = 0;
+
+    const QLocale& cLocale = QLocale::c();
+    QString decimalPt = cLocale.decimalPoint();
 
     splineCoeffVec splCoeffs = {};
     ptVec dPointsAveragedForSpline = {};
@@ -51,6 +58,7 @@ private:
 
     QLineSeries* seriesMainAvg;
     QLineSeries* seriesSpline;
+    QLineSeries* seriesMNK;
 
     QLineSeries* seriesBars;
     QChart* chartBars;
@@ -65,6 +73,8 @@ private:
     void makeGaussPoints();
     void ptVectopt2dvec(const ptVec& ptv, std::vector<pt2d>& pt2dv);
     void pt2dVectoptVec(const std::vector<pt2d>& pt2dv, ptVec& ptv);
+    void point2dtopt2dvec(const std::vector<point2d>& ptv, std::vector<pt2d>& pt2dv);
+    void pt2dVectopoint2dVec(const std::vector<pt2d>& pt2dv, std::vector<point2d>& ptv);
 
 private slots: 
     void butAddClick();
@@ -76,5 +86,7 @@ private slots:
     void butClearLogClick();
     void openDataFile();
     void closeApp();
+    void butMNKClick();
+    void cbMNKSwitch();
 };
 

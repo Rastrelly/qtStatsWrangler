@@ -286,6 +286,16 @@
                  <verstretch>0</verstretch>
                 </sizepolicy>
                </property>
+               <item>
+                <property name="text">
+                 <string>Linear (y = ax + b)</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Square Polynomial (y = ax^2 + bx + c)</string>
+                </property>
+               </item>
               </widget>
              </item>
              <item>
