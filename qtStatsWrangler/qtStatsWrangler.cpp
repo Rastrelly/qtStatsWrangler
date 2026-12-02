@@ -131,9 +131,12 @@ void qtStatsWrangler::butStatsClick()
 
     slapToLog("Processing " + QString::number(dPointsAveraged.size()) + " points for spline making...");
 
-    pt2dVectoptVec(dPointsAveraged, dPointsAveragedForSpline);
-    makeCubSplineCoeffs(dPointsAveragedForSpline,splCoeffs,true);
-    calcSplinePoints(dPointsAveragedForSpline,splinePoints,100,true);
+    pt2dVectoptVec(dPointsAveraged, dPointsAveragedForSpline); //convert to ptVec
+    makeCubSplineCoeffs(dPointsAveragedForSpline,splCoeffs,true); //make coeffs
+
+    slapToLog("Received " + QString::number(splCoeffs.size()) + " spline coeff sets...");
+
+    calcSplinePoints(dPointsAveragedForSpline,splinePoints,500,true);
     ptVectopt2dvec(splinePoints, dPointsSpline);
 
     refreshChart();
@@ -183,6 +186,8 @@ void qtStatsWrangler::refreshChart()
     //main line
 
     seriesMain->clear();
+    seriesMainAvg->clear();
+    seriesSpline->clear();
 
     if (dPoints.size() < 2) return;
 
@@ -221,6 +226,7 @@ void qtStatsWrangler::refreshChart()
     //bars
 
     seriesBars->clear();
+    seriesGauss->clear();
     
     std::vector<int> rangesHits = {};
 

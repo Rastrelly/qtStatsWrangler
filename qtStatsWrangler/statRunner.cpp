@@ -35,13 +35,13 @@ void statRunner::makeAveragedDataSet()
 		if (i < dtsToSort.size()) cy = dtsToSort[i].y;
 		else cy = dtsToSort[i-1].y;
 
-		if (cx == xPrev && i != dtsToSort.size() - 1)
+		if (cx == xPrev)
 		{
 			counter++;
 			sum += cy;
 		}
 
-		if (cx != xPrev || i >= dtsToSort.size() - 1)
+		if (cx != xPrev || i == dtsToSort.size())
 		{
 			double cAvg = sum / counter;
 			dtsOutput.push_back({xPrev,cAvg});
