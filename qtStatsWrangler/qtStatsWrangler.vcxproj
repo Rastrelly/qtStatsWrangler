@@ -60,6 +60,7 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+    <IncludePath>D:\CPPLIBS\eigen-5.0.1;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
   </PropertyGroup>
@@ -92,7 +93,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="splineSolver.cpp" />
     <ClCompile Include="statRunner.cpp" />
+    <ClCompile Include="TGaussSolver.cpp" />
     <QtRcc Include="qtStatsWrangler.qrc" />
     <QtUic Include="qtStatsWrangler.ui" />
     <QtMoc Include="qtStatsWrangler.h" />
@@ -102,7 +105,10 @@
     <ResourceCompile Include="qtStatsWrangler.rc" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="splineSolver.h" />
     <ClInclude Include="statRunner.h" />
+    <ClInclude Include="TEigenSolver.h" />
+    <ClInclude Include="TGaussSolver.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

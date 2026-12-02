@@ -16,13 +16,15 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
     connect(ui.pointsList, SIGNAL(clicked(const QModelIndex&)),
         SLOT(ptListClick()));
     connect(ui.btnStats, SIGNAL(clicked()), SLOT(butStatsClick()));
-    connect(ui.btnClearLog, SIGNAL(clicked()), SLOT(butClearLogClick()));   
+    connect(ui.btnClearLog, SIGNAL(clicked()), SLOT(butClearLogClick()));
+    connect(ui.btnInterp,SIGNAL(clicked()), SLOT(butInterpClick()));
     connect(ui.actionOpen, SIGNAL(triggered()), SLOT(openDataFile()));
     connect(ui.actionQuit, SIGNAL(triggered()), SLOT(closeApp()));
 
     chart =         new QChart();
     seriesMain =    new QScatterSeries;
     seriesMainAvg = new QLineSeries;
+    seriesSpline =  new QLineSeries;
     axisX =         new QValueAxis();
     axisY =         new QValueAxis();
 
@@ -34,9 +36,11 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
 
     seriesMain->setName("data points");
     seriesMainAvg->setName("avg data");
+    seriesSpline->setName("cub spline");
 
     chart->addSeries(seriesMain);
     chart->addSeries(seriesMainAvg);
+    chart->addSeries(seriesSpline);
     chart->setTitle("Stats Charting");
     chart->legend()->setVisible(true);
     chart->legend()->setAlignment(Qt::AlignRight);
@@ -52,6 +56,8 @@ qtStatsWrangler::qtStatsWrangler(QWidget *parent)
     seriesMain->attachAxis(axisY);
     seriesMainAvg->attachAxis(axisX);
     seriesMainAvg->attachAxis(axisY);
+    seriesSpline->attachAxis(axisX);
+    seriesSpline->attachAxis(axisY);
 
     ui.chartView->setChart(chart);
 
@@ -113,12 +119,23 @@ void qtStatsWrangler::butDelClick()
 
 void qtStatsWrangler::butStatsClick()
 {
+    refreshPointsList();
+
     if (SR != nullptr) delete(SR);
     SR = nullptr;
     SR = new statRunner(dPoints);
     SR->setNRanges(ui.spBoxNRanges->value());
     SR->calcUndefA();
+    SR->getAveragedDataSet(dPointsAveraged);
     makeGaussPoints();
+
+    slapToLog("Processing " + QString::number(dPointsAveraged.size()) + " points for spline making...");
+
+    pt2dVectoptVec(dPointsAveraged, dPointsAveragedForSpline);
+    makeCubSplineCoeffs(dPointsAveragedForSpline,splCoeffs,true);
+    calcSplinePoints(dPointsAveragedForSpline,splinePoints,100,true);
+    ptVectopt2dvec(splinePoints, dPointsSpline);
+
     refreshChart();
     slapToLog("Uncertainty A = " + QString::number(SR->getUndefA()));
     slapToLog("Quad deviation = " + QString::number(SR->getYSigma()));
@@ -235,6 +252,11 @@ void qtStatsWrangler::refreshChart()
         seriesMainAvg->append(QPointF(cv.x, cv.y));
     }
 
+    for (const pt2d& cv : dPointsSpline)
+    {
+        seriesSpline->append(QPointF(cv.x, cv.y));
+    }
+
     gaussPointsMax = gaussPoints.front().y;
     for (int i = 1; i < gaussPoints.size(); ++i)
     {
@@ -346,4 +368,36 @@ void qtStatsWrangler::makeGaussPoints()
         double cy = (1 / sqrt(2 * M_PI * variance)) * exp(-(pow(cx - mu, 2) / (2 * variance)));
         gaussPoints.push_back({cx,cy});
     }
+}
+
+void qtStatsWrangler::ptVectopt2dvec(const ptVec& ptv, std::vector<pt2d>& pt2dv)
+{
+    int l = ptv.size();
+    pt2dv.resize(l);
+
+    for (int i = 0; i < l; i++)
+    {
+        pt2dv[i] = { ptv[i].x,ptv[i].y };
+    }
+}
+
+void qtStatsWrangler::pt2dVectoptVec(const std::vector<pt2d>& pt2dv, ptVec& ptv)
+{
+    int l = pt2dv.size();
+    ptv.resize(l);
+
+    for (int i = 0; i < l; i++)
+    {
+        ptv[i] = { pt2dv[i].x,pt2dv[i].y };
+    }
+}
+
+void qtStatsWrangler::butInterpClick()
+{
+    double interpX = ui.txtInterp->text().toDouble();
+    double interpY = 0;
+    ptVec splData = {};
+    pt2dVectoptVec(dPointsAveraged, splData);
+    getSplineInterpol(splData,splCoeffs,interpX,interpY);
+    slapToLog("Interpolated result: " + QString::number(interpX) + "; " + QString::number(interpY));
 }

@@ -18,6 +18,7 @@
 #include "statRunner.h"
 #define _USE_MATH_DEFINES
 #include <math.h>
+#include "splineSolver.h"
 
 
 class qtStatsWrangler : public QMainWindow
@@ -34,8 +35,14 @@ private:
     Ui::qtStatsWranglerClass ui;
     std::vector<pt2d> dPoints = {};
     std::vector<pt2d> dPointsAveraged = {};
+    std::vector<pt2d> dPointsSpline = {};
     std::vector<pt2d> gaussPoints = {};
     double gaussPointsMax = 0;
+
+    splineCoeffVec splCoeffs = {};
+    ptVec dPointsAveragedForSpline = {};
+    ptVec splinePoints = {};
+
     QStringListModel dPointsModel;
 
     QScatterSeries* seriesMain;
@@ -43,6 +50,7 @@ private:
     QValueAxis* axisX, * axisY;
 
     QLineSeries* seriesMainAvg;
+    QLineSeries* seriesSpline;
 
     QLineSeries* seriesBars;
     QChart* chartBars;
@@ -55,12 +63,15 @@ private:
     void refreshChart();
     void slapToLog(QString txt);
     void makeGaussPoints();
+    void ptVectopt2dvec(const ptVec& ptv, std::vector<pt2d>& pt2dv);
+    void pt2dVectoptVec(const std::vector<pt2d>& pt2dv, ptVec& ptv);
 
 private slots: 
     void butAddClick();
     void butUpdClick();
     void butDelClick();
     void butStatsClick();
+    void butInterpClick();
     void ptListClick();
     void butClearLogClick();
     void openDataFile();
