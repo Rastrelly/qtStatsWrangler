@@ -24,22 +24,32 @@ void statRunner::makeAveragedDataSet()
 	int counter = 1;
 	double sum = dtsToSort.front().y;
 	double xPrev = dtsToSort.front().x;
-	for (int i = 1; i < dtsToSort.size(); ++i)
+
+	for (int i = 1; i <= dtsToSort.size(); ++i)
 	{
-		if (dtsToSort[i].x == xPrev && i != dtsToSort.size() - 1)
+		double cx = 0;
+		if (i < dtsToSort.size()) cx = dtsToSort[i].x;
+		else cx = xPrev;
+
+		double cy = 0;
+		if (i < dtsToSort.size()) cy = dtsToSort[i].y;
+		else cy = dtsToSort[i-1].y;
+
+		if (cx == xPrev && i != dtsToSort.size() - 1)
 		{
 			counter++;
-			sum += dtsToSort[i].y;
+			sum += cy;
 		}
 
-		if (dtsToSort[i].x != xPrev || i == dtsToSort.size()-1)
+		if (cx != xPrev || i >= dtsToSort.size() - 1)
 		{
 			double cAvg = sum / counter;
 			dtsOutput.push_back({xPrev,cAvg});
-			xPrev = dtsToSort[i].x;
-			sum = dtsToSort[i].y;
+			xPrev = cx;
+			sum = cy;
 			counter = 1;
 		}
+
 	}
 
 	//3 finalize
