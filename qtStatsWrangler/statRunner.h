@@ -33,4 +33,5 @@ public:
 	void getRangeHits(std::vector<int>& hits);
 	void getAveragedDataSet(std::vector<pt2d>& ads);
 	void setNRanges(int val) { nr = val; }
+	void pearsonVsAvg(const std::vector<pt2d>& toPearson, double& coeff);
 };

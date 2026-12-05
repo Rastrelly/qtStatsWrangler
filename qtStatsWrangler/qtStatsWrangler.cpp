@@ -504,6 +504,13 @@ void qtStatsWrangler::butMNKClick()
                 "; b = " + QString::number(b) + 
                 "; c = " + QString::number(c));
     }
+
+    double pearson = 0;
+    if (SR != nullptr)
+    {
+        SR->pearsonVsAvg(dPointsMNK, pearson);
+    }
+    slapToLog("Pearson coeff = " + QString::number(pearson));
 }
 
 void qtStatsWrangler::cbMNKSwitch()

@@ -159,3 +159,29 @@ void statRunner::getRangeHits(std::vector<int>& hits)
 	else
 		return;
 }
+
+void statRunner::pearsonVsAvg(const std::vector<pt2d>& toPearson, double& coeff)
+{
+	int l = dataSetAvg.size() > toPearson.size() ? toPearson.size() : dataSetAvg.size();
+	double avgDS = 0;
+	double avgTP = 0;
+	for (int i = 0; i < l; ++i)
+	{
+		avgDS += dataSetAvg[i].y;
+		avgTP += toPearson[i].y;
+	}
+	avgDS /= (double)l;
+	avgTP /= (double)l;
+	double cov = 0;
+	double sxsy2_1 = 0;
+	double sxsy2_2 = 0;
+	double sxsy = 0;
+	for (int i = 0; i < l; ++i)
+	{
+		cov += (dataSetAvg[i].y - avgDS) * (toPearson[i].y - avgTP);
+		sxsy2_1 = pow(dataSetAvg[i].y - avgDS,2);
+		sxsy2_2 = pow(toPearson[i].y - avgTP, 2);
+	}
+	sxsy = sqrt(sxsy2_1 * sxsy2_2);
+	coeff = cov / sxsy;
+}
